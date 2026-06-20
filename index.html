@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="训练你的爆款标题直觉——6道题，看你能否选出点击率更高的那个。">
+<title>运营直觉训练器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f5f4f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+  .wrap { background: #fff; border-radius: 16px; padding: 2rem; max-width: 600px; width: 100%; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .score-row { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+  .score-card { flex: 1; background: #f5f4f0; border-radius: 10px; padding: 0.75rem; text-align: center; }
+  .score-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+  .score-num { font-size: 22px; font-weight: 500; color: #1a1a1a; }
+  .tag { display: inline-block; font-size: 11px; padding: 3px 10px; border-radius: 8px; margin-bottom: 10px; }
+  .tag-hot { background: #FAEEDA; color: #633806; }
+  .tag-emotion { background: #FBEAF0; color: #4B1528; }
+  .tag-utility { background: #E6F1FB; color: #042C53; }
+  .tag-hook { background: #EEEDFE; color: #26215C; }
+  .hint { font-size: 14px; color: #666; margin-bottom: 1rem; line-height: 1.5; }
+  .btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1rem; }
+  .hbtn { background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 1rem; font-size: 14px; line-height: 1.6; color: #1a1a1a; cursor: pointer; text-align: left; min-height: 90px; transition: background 0.12s, border-color 0.12s; }
+  .hbtn:hover:not(:disabled) { background: #f9f8f5; border-color: #bbb; }
+  .hbtn.correct { border: 2px solid #1D9E75; background: #E1F5EE; color: #085041; }
+  .hbtn.wrong { border: 2px solid #E24B4A; background: #FCEBEB; color: #501313; }
+  .hbtn.reveal { border: 2px solid #1D9E75; background: #E1F5EE; color: #085041; }
+  .hbtn:disabled { cursor: default; }
+  .feedback { border-radius: 10px; padding: 0.75rem 1rem; font-size: 14px; line-height: 1.6; margin-bottom: 1rem; min-height: 20px; }
+  .feedback.correct { background: #E1F5EE; color: #085041; }
+  .feedback.wrong { background: #FCEBEB; color: #501313; }
+  .feedback.hidden { visibility: hidden; }
+  .next-btn { width: 100%; padding: 0.7rem; font-size: 15px; border: 1px solid #ddd; border-radius: 10px; background: #1a1a1a; color: #fff; cursor: pointer; font-weight: 500; }
+  .next-btn:hover { background: #333; }
+  .result { text-align: center; padding: 1.5rem 0; }
+  .result-big { font-size: 48px; font-weight: 600; color: #1a1a1a; margin: 0.5rem 0; }
+  .result-title { font-size: 20px; font-weight: 500; color: #1a1a1a; margin-bottom: 0.5rem; }
+  .result-sub { font-size: 14px; color: #666; margin-bottom: 1.5rem; line-height: 1.6; }
+  .restart-btn { padding: 0.65rem 2rem; font-size: 15px; border: 1px solid #ddd; border-radius: 10px; background: #fff; color: #1a1a1a; cursor: pointer; font-weight: 500; }
+  .restart-btn:hover { background: #f5f4f0; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const rounds = [
+  { tag:"情感型", tagClass:"tag-emotion", hint:"同一主题，哪个更让人想点开？",
+    a:{ text:"为什么你总是在别人需要你的时候最累", win:true, reason:"「你」字直接命中读者，「总是」制造共鸣感，「最累」触发情绪释放冲动。打开率高 40%+。" },
+    b:{ text:"现代人的情绪管理问题分析", win:false } },
+  { tag:"悬念钩子", tagClass:"tag-hook", hint:"哪个标题让你停下来想「这是什么意思」？",
+    a:{ text:"月薪 3000 和月薪 30000 的人，朋友圈有一个根本区别", win:true, reason:"数字对比 + 「根本区别」制造好奇缺口，读者必须点开才能关掉这个问题。" },
+    b:{ text:"高收入人群的社交媒体使用习惯", win:false } },
+  { tag:"实用型", tagClass:"tag-utility", hint:"同样是干货文，哪个更有吸引力？",
+    a:{ text:"学了 3 年英语没长进？可能少做了这一步", win:false },
+    b:{ text:"90% 的人学英语都做错了这件事（附纠正方法）", win:true, reason:"「90%」的具体比例 + 括号里「附纠正方法」给读者确定性承诺，点开有收获感更强。" } },
+  { tag:"热点型", tagClass:"tag-hot", hint:"哪个标题蹭热点蹭得更高级？",
+    a:{ text:"年轻人为什么越来越不想买房了", win:true, reason:"「为什么」是内容营销最强句式之一，隐含「我来给你答案」。话题具体，有立场，有搜索量。" },
+    b:{ text:"关于当代年轻人住房观念变化的思考", win:false } },
+  { tag:"情感型", tagClass:"tag-emotion", hint:"描述职场疲惫，哪个更容易被转发？",
+    a:{ text:"职场人如何平衡工作与生活", win:false },
+    b:{ text:"上班第一天就开始盼周五，这不是懒，是身体在保护你", win:true, reason:"「这不是 X，是 Y」句式帮读者开脱、自我认同。最适合朋友圈转发——转给别人 = 表达自己。" } },
+  { tag:"悬念钩子", tagClass:"tag-hook", hint:"哪个开头更让你想继续看下去？",
+    a:{ text:"我妈给我发了一条消息，我看完哭了", win:true, reason:"具体场景 + 悬念结尾，大脑自动补充「什么消息？」——阅读完成率比泛化表达高出 2 倍以上。" },
+    b:{ text:"一段感动人心的母女故事", win:false } },
+  { tag:"实用型", tagClass:"tag-utility", hint:"两篇读书方法文，哪个更容易被收藏？",
+    a:{ text:"读书的正确方法：让知识真正留在脑子里", win:false },
+    b:{ text:"读完就忘？3 个动作让一本书变成你的", win:true, reason:"「读完就忘」点出痛点 → 「3 个动作」给具体数量 → 「变成你的」是强烈的占有承诺。三步踩全了。" } },
+  { tag:"热点型", tagClass:"tag-hot", hint:"关于 AI 的内容，哪个标题更抓人？",
+    a:{ text:"AI 时代来临，我们该怎么办", win:false },
+    b:{ text:"被 AI 替代的第一批人，已经出现了", win:true, reason:"「已经出现了」把未来威胁拉进现实，「第一批」暗示读者可能是下一批。恐惧 + 紧迫感双杀。" } }
+];
+
+let current = 0, score = 0, answered = false;
+let shuffled = shuffle(rounds).slice(0, 6);
+let opts = [];
+
+function shuffle(a) { return [...a].sort(() => Math.random() - 0.5); }
+
+function render() {
+  const app = document.getElementById('app');
+  if (current >= shuffled.length) { renderResult(app); return; }
+  const r = shuffled[current];
+  opts = Math.random() > 0.5 ? [r.a, r.b] : [r.b, r.a];
+  const acc = current === 0 ? '--' : Math.round(score / current * 100) + '%';
+  app.innerHTML = `
+    <div class="score-row">
+      <div class="score-card"><div class="score-label">得分</div><div class="score-num">${score}</div></div>
+      <div class="score-card"><div class="score-label">进度</div><div class="score-num">${current+1} / ${shuffled.length}</div></div>
+      <div class="score-card"><div class="score-label">正确率</div><div class="score-num">${acc}</div></div>
+    </div>
+    <div><span class="tag ${r.tagClass}">${r.tag}</span></div>
+    <p class="hint">${r.hint}</p>
+    <div class="btn-pair">
+      <button class="hbtn" id="o0" onclick="choose(0)">${opts[0].text}</button>
+      <button class="hbtn" id="o1" onclick="choose(1)">${opts[1].text}</button>
+    </div>
+    <div class="feedback hidden" id="fb"></div>
+    <button class="next-btn" id="nxt" style="display:none" onclick="next()">下一题 →</button>
+  `;
+}
+
+function choose(idx) {
+  if (answered) return;
+  answered = true;
+  const chosen = opts[idx];
+  const b0 = document.getElementById('o0');
+  const b1 = document.getElementById('o1');
+  const fb = document.getElementById('fb');
+  b0.disabled = true; b1.disabled = true;
+  const winnerBtn = opts[0].win ? b0 : b1;
+  const loserBtn  = opts[0].win ? b1 : b0;
+  const winnerData = shuffled[current].a.win ? shuffled[current].a : shuffled[current].b;
+  if (chosen.win) {
+    score++;
+    document.getElementById('o'+idx).className = 'hbtn correct';
+    loserBtn.className = 'hbtn wrong';
+    fb.className = 'feedback correct';
+    fb.textContent = '答对了。' + winnerData.reason;
+  } else {
+    document.getElementById('o'+idx).className = 'hbtn wrong';
+    winnerBtn.className = 'hbtn reveal';
+    fb.className = 'feedback wrong';
+    fb.textContent = '选错了。' + winnerData.reason;
+  }
+  document.getElementById('nxt').style.display = 'block';
+}
+
+function next() { answered = false; current++; render(); }
+
+function renderResult(app) {
+  const pct = Math.round(score / shuffled.length * 100);
+  let title, sub;
+  if (pct >= 83)      { title = '运营直觉满分'; sub = '你对爆款逻辑的嗅觉已经接近本能，可以直接写标题了。'; }
+  else if (pct >= 60) { title = '直觉不错，还能更锋利'; sub = '整体判断力在线，但在某些钩子类型上还有提升空间。'; }
+  else if (pct < 40)  { title = '直觉需要重新校准'; sub = '不用担心，大多数人第一次都是这个分数——这就是训练的意义。'; }
+  else                { title = '一半靠直觉，一半靠猜'; sub = '掌握了部分规律，再系统学一遍爆款标题的底层逻辑会很有帮助。'; }
+  app.innerHTML = `
+    <div class="result">
+      <div class="result-title">${title}</div>
+      <div class="result-big">${score} / ${shuffled.length}</div>
+      <div class="result-sub">${sub}</div>
+      <button class="restart-btn" onclick="restart()">再打一轮</button>
+    </div>
+  `;
+}
+
+function restart() {
+  current = 0; score = 0; answered = false;
+  shuffled = shuffle(rounds).slice(0, 6);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
